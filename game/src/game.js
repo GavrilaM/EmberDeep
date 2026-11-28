@@ -99,6 +99,7 @@ export class Game {
     this.night = 0;
     this.blizzard = 0;
     this.stats = { mined: 0, placed: 0, fed: 0, nights: 0 };
+    this.lastLit = 0;
     this.camera.snap(this.world.spawn.x, this.world.spawn.y + 3, this.world);
     this.heatAcc = 0;
     this.hud.cache = {};
@@ -336,6 +337,12 @@ export class Game {
       this.frost.inspect(this.player, this.world, this.heat);
     }
 
+    const lit = this.litCount;
+    if (this.lastLit !== undefined && lit < this.lastLit) {
+      this.say('The fire has gone out. Stand by it and press F with an ember.');
+    }
+    this.lastLit = lit;
+
     this.camera.follow(this.player.x, this.player.y, this.world, dt, this.state !== 'play');
     this.camera.update(dt);
     this.worldRenderer.updatePlayer(this.player, this.time, this.frost.shiver > 0.3);
@@ -395,11 +402,11 @@ export class Game {
 
     if (this.state !== 'play') {
       hint = '';
-    } else if (info.phase === PHASE.NIGHT && draft > 0.42) {
-      hint = 'Draft over your head: warm air is climbing out. Seal the opening above you.';
     } else if (info.phase === PHASE.NIGHT && lit === 0) {
       hint = 'No fire burning. Pick the brazier (5), place it, and press F to feed it.';
-    } else if (nearFuel !== null && nearFuel < 7) {
+    } else if (info.phase === PHASE.NIGHT && draft > 0.42) {
+      hint = 'Draft over your head: warm air is climbing out. Seal the opening above you.';
+    } else if (nearFuel !== null && nearFuel < 9) {
       hint = 'The fire is fading — stand by it and press F to feed an ember.';
     } else if (this.player.pack.embers <= 1) {
       hint = 'Embers are nearly gone. The orange ore in the rock is fuel.';

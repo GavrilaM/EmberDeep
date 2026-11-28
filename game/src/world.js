@@ -108,6 +108,7 @@ export class World {
     const h = this.height;
     const base = CONFIG.world.surface;
 
+    const spawnX = Math.floor(w / 2);
     const ground = new Int16Array(w);
     for (let x = 0; x < w; x++) {
       const roll = noise1(x * 0.09, this.seed) * 0.65 + noise1(x * 0.31 + 40, this.seed + 3) * 0.35;
@@ -116,9 +117,10 @@ export class World {
 
     // The keeper's shelf: a level plateau with a low cliff on its left, so the valley opens with a
     // clear place to stand and a dark mouth in the rock to shelter in.
-    const spawnX = Math.floor(w / 2);
-    for (let x = spawnX - 1; x <= Math.min(w - 2, spawnX + 10); x++) ground[x] = base;
-    for (let x = Math.max(1, spawnX - 12); x <= spawnX - 2; x++) ground[x] = base + 3;
+    // The shelf sits one row below the cave floor, so the keeper walks straight in at the mouth
+    // instead of climbing the lip, and the cliff above the mouth keeps it roofed.
+    for (let x = spawnX; x <= Math.min(w - 2, spawnX + 10); x++) ground[x] = base - 1;
+    for (let x = Math.max(1, spawnX - 12); x <= spawnX - 1; x++) ground[x] = base + 3;
 
     for (let x = 0; x < w; x++) {
       const g = ground[x];
@@ -130,7 +132,7 @@ export class World {
         else if (y < g - 1) id = SOIL;
         else if (y < g) id = y > 1 ? SOIL : STONE;
         else if (y === g) id = SNOW;
-        else if (y === g + 1 && rng() < 0.35) id = SNOW;
+        else if (y === g + 1 && rng() < 0.35 && (x < spawnX - 12 || x > spawnX + 10)) id = SNOW;
         this.cells[x + y * w] = id;
       }
     }
@@ -183,8 +185,6 @@ export class World {
     for (let x = Math.max(1, spawnX - 9); x <= spawnX - 1; x++) {
       this.cells[x + (g - 1) * w] = STONE; // a swept stone floor
     }
-    // A lip of snow over the mouth: the opening is two blocks tall, not a chimney to the sky.
-    this.cells[spawnX - 1 + (g + 2) * w] = SNOW;
     this.cave = { x0: spawnX - 9, x1: spawnX - 1, floor: g - 1, ceiling: g + 2 };
 
     for (let x = 0; x < w; x++) this.recomputeColumn(x);
@@ -203,7 +203,7 @@ export class World {
     // A snapshot of the untouched valley: the renderer draws it as the darkened depth behind
     // the interactive plane, so a mined cell reads as a tunnel rather than a hole in the world.
     this.initial = this.cells.slice();
-    this.spawn = { x: spawnX + 2.5, y: g + 1 };
+    this.spawn = { x: spawnX + 2.5, y: g };
     this.version++;
   }
 }

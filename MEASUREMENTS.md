@@ -8,7 +8,10 @@ on the same laptop, with the game running.
 ## Heat rule results
 
 The player starts at 100 warmth, stands on the floor of the cave the valley begins with, and does
-not move. "Sealed" means the cave mouth is closed with timber.
+not move. "Sealed" means the cave mouth is closed with timber. The shipped rules use
+`emberSeconds = 48`, `start.embers = 10`, `drainDay = 0.3`, and a refuel that fills a brazier to a
+full ember when it drops below 40% (a blind F press at the "fading" hint uses one ember and buys 48
+s more).
 
 | Scenario | What happened | Frozen |
 | --- | --- | --- |
@@ -18,6 +21,7 @@ not move. "Sealed" means the cave mouth is closed with timber.
 | Natural cave, mouth left open, brazier lit | dipped to 41.5 and recovered; the mouth is four blocks from the fire, and the cold stays at that end | never |
 | Sealed room, fire dies at 10 s | warmth held near 100 for a few seconds, then fell steadily | 32.8 s (≈23 s after the fire died) |
 | No fire, standing on the open shelf at night | fell steadily from 100 | 19.3 s |
+| Sealed room, one lit brazier, full three-night run (playtest, hint-followed F) | fire stayed lit the whole way; warmth stayed at 100 after the first recovery; the run reached the third dawn with 0 embers left | never |
 
 What this means for the design, stated plainly:
 
@@ -28,6 +32,9 @@ What this means for the design, stated plainly:
   which leaves digging for ember ore free of a heat penalty.
 - An **open mouth** far from the fire is survivable; standing near it is not. Cold is spatial, and
   the room has a cold end and a warm end.
+- With the shipped economy a sealed shelter and one lit brazier carry the keeper through all three
+  nights, including the blizzard, on the starting embers alone; mining ember ore is the margin, not
+  the requirement.
 
 ## Cost on this laptop
 

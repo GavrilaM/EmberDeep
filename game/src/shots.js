@@ -51,12 +51,12 @@ export function applyShot(game, name, seed) {
     game.hud.show(false);
     game.hud.showTitle(true);
     const sx = Math.floor(world.spawn.x);
-    litBrazier(world, sx + 4, base + 1);
+    litBrazier(world, sx + 4, base);
     game.heat.settle(140);
     game.worldRenderer.rebuild(world);
     game.worldRenderer.updateHeat(world, game.heat, game.camera.camera);
     game.player.x = sx + 2;
-    game.player.y = base + 1;
+    game.player.y = base;
     game.player.facing = 1;
     game.camera.snap(sx + 3, base + 3, world);
     game.shotNight = 0.62;

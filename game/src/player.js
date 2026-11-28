@@ -184,8 +184,8 @@ export class Player {
         this.pack.embers -= 1;
         return true;
       }
-      if (brazier.lit && brazier.fuel < CONFIG.heat.emberSeconds * 0.75) {
-        brazier.fuel += CONFIG.heat.emberSeconds * 0.5;
+      if (brazier.lit && brazier.fuel < CONFIG.heat.emberSeconds * 0.4) {
+        brazier.fuel = CONFIG.heat.emberSeconds;
         this.pack.embers -= 1;
         return true;
       }

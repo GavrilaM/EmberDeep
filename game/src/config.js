@@ -36,13 +36,13 @@ export const CONFIG = {
     source: 0.09,          // a lit brazier adds this each step, up to max
     vent: 0.05,            // warm air lost through a cell standing beside open sky
     max: 1,
-    emberSeconds: 26,      // one ember keeps one brazier lit this long
+    emberSeconds: 48,      // one ember keeps one brazier lit this long
   },
 
   warmth: {
     max: 100,
     start: 100,
-    drainDay: 0.55,
+    drainDay: 0.3,
     drainNight: 3.2,
     drainBlizzard: 6.6,
     draft: 0.62,           // extra loss per unit of open sky above you
@@ -55,9 +55,9 @@ export const CONFIG = {
   },
 
   time: {
-    day: 44,
-    night: 62,
-    blizzardNight: 84,
+    day: 55,
+    night: 60,
+    blizzardNight: 85,
     blizzardAt: 0.42,      // share of the final night after which the storm hits
     nights: 3,
   },
@@ -66,7 +66,7 @@ export const CONFIG = {
     timber: 26,
     brick: 12,
     braziers: 2,
-    embers: 5,
+    embers: 10,
   },
 
   reachableDepth: 30,
