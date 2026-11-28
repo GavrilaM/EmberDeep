@@ -1,6 +1,6 @@
 [
-  { "name": "1-shelter.jpg", "query": "?shot=shelter&seed=7" },
-  { "name": "2-title.jpg", "query": "?shot=start&seed=7" },
-  { "name": "3-vent.jpg", "query": "?shot=vent&seed=7" },
-  { "name": "4-blizzard.jpg", "query": "?shot=blizzard&seed=7" }
+  { "name": "1-shelter.jpg",  "query": "?shot=shelter&seed=7" },
+  { "name": "2-title.jpg",    "query": "?shot=start&seed=7" },
+  { "name": "3-vent.jpg",     "query": "?shot=vent&seed=7" },
+  { "name": "5-mining.jpg",   "query": "?shot=start&seed=7" }
 ]

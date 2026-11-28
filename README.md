@@ -41,7 +41,7 @@ the third dawn. The third night ends in a blizzard that tests the shelter you ac
 
 ## How it is built
 
-- `game/` — the game: `index.html`, `src/` ES modules, `vendor/three.min.js`
+- `game/` — the game: `index.html`, `src/` ES modules, `vendor/three.min.js` (r187, MIT, see `vendor/LICENSE`)
 - `game/src/heat.js` — the heat field: diffusion, buoyancy, sky leak and advection at openings
 - `game/src/frost.js` — warmth, draft and the freeze rule
 - `game/src/world.js` — the 96×48 valley, its cave, caves, ice, ember ore
@@ -51,13 +51,16 @@ the third dawn. The third night ends in a blizzard that tests the shelter you ac
 - `vendor/makefun-game.ts` — make.fun's dossier library, unchanged
 
 The simulation never imports three.js; rendering reads the world and never writes it. The heat field
-runs at 8 Hz on a fixed step and costs about 0.14 ms a tick on a 96×48 grid.
+runs at 8 Hz on a fixed step and costs about 0.14 ms a tick on a 96×48 grid. The renderer is the
+vendored three.js r187 under `game/vendor/`, MIT-licensed, with its license file included beside
+the library.
 
 ## Screenshots
 
 `screenshots/` holds four renders of states reachable in ordinary play, staged by `?shot=` queries
 listed in `shots.json`: the shelter holding warmth at night, the title valley, a roof vent bleeding
-heat, and the third-night blizzard.
+heat, and an authentic mining moment from a normal playthrough (the keeper left-clicking rock for
+ember ore).
 
 ## Licence
 
