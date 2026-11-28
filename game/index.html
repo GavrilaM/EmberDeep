@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emberdeep — keep the fire through three nights</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="frost" aria-hidden="true"></div>
+  <div id="damage" aria-hidden="true"></div>
+
+  <div id="hud" class="hidden">
+    <header id="topbar">
+      <div class="brand">EMBERDEEP</div>
+      <div class="phase">
+        <span id="phaseName">Day 1</span>
+        <span id="phaseClock">0:44</span>
+      </div>
+      <div id="phaseTrack"><i id="phaseFill"></i></div>
+    </header>
+
+    <aside id="meters">
+      <div class="meter" id="warmth">
+        <div class="meterHead"><span>WARMTH</span><b id="warmthValue">100</b></div>
+        <div class="tube"><i id="warmthFill"></i></div>
+      </div>
+      <div class="chips">
+        <span class="chip ember"><i></i><b id="emberCount">5</b> embers</span>
+        <span class="chip fire"><i></i><b id="fireCount">0</b> lit</span>
+      </div>
+      <div class="draft" id="draftRow"><span>DRAFT</span><div class="tube small"><i id="draftFill"></i></div></div>
+    </aside>
+
+    <div id="objective">
+      <span id="objectiveTitle">Build a shelter before nightfall</span>
+      <span id="objectiveHint">Left-click to mine · Right-click to build · F to feed the fire</span>
+    </div>
+
+    <div id="hotbar"></div>
+
+    <div id="toast"></div>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="titleInner">
+      <p class="kicker">A voxel survival diorama</p>
+      <h1>EMBERDEEP</h1>
+      <p class="lede">The valley is frozen to the bedrock. You are its last keeper, and you have three nights of fire to survive.</p>
+      <p class="lede twist">Warmth rises and leaks. Every hole you dig is a hole in your house.</p>
+      <ul class="keys">
+        <li><kbd>A</kbd><kbd>D</kbd> walk</li>
+        <li><kbd>Space</kbd> jump</li>
+        <li><kbd>LMB</kbd> mine</li>
+        <li><kbd>RMB</kbd> build</li>
+        <li><kbd>1</kbd>–<kbd>5</kbd> pick block</li>
+        <li><kbd>F</kbd> feed fire</li>
+      </ul>
+      <button id="startButton" type="button">Descend into the valley</button>
+      <p class="small">Survive until the third dawn. Seal what you open.</p>
+    </div>
+  </section>
+
+  <section id="result" class="screen centered hidden">
+    <div class="titleInner">
+      <p class="kicker" id="resultKicker">Night 1</p>
+      <h1 id="resultTitle">FROZEN</h1>
+      <p class="lede" id="resultText">The cold got in through the roof.</p>
+      <div class="stats" id="resultStats"></div>
+      <button id="againButton" type="button">Keep watch again</button>
+      <p class="small">Press R to start a fresh run.</p>
+    </div>
+  </section>
+
+  <div id="shotTag" class="hidden"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

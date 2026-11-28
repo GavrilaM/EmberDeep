@@ -1,0 +1,203 @@
+/* Emberdeep's interface: cold slate panels, one warm accent, nothing that competes with the fire. */
+
+:root {
+  --ink: #eaf1f8;
+  --dim: #93a6ba;
+  --ember: #ffab52;
+  --ember-deep: #c9622a;
+  --cold: #6fa8d6;
+  --panel: rgba(10, 18, 28, 0.72);
+  --edge: rgba(160, 196, 226, 0.18);
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #060a10;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.hidden { display: none !important; }
+
+/* --- frost and damage overlays -------------------------------------------------------------- */
+
+#frost {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  transition: opacity 220ms linear;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 42%, rgba(150, 205, 240, 0.30) 100%),
+    radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0) 60%, rgba(210, 238, 255, 0.18) 100%);
+}
+
+#damage {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 35%, rgba(80, 170, 220, 0.45) 100%);
+}
+
+/* --- hud ------------------------------------------------------------------------------------ */
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+
+#topbar {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  width: min(420px, 40vw); text-align: center;
+}
+
+.brand {
+  font-family: var(--serif);
+  letter-spacing: 0.42em;
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+
+.phase { display: flex; justify-content: center; gap: 10px; align-items: baseline; }
+#phaseName { font-size: 15px; font-weight: 600; letter-spacing: 0.06em; }
+#phaseClock { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 13px; }
+
+#phaseTrack {
+  margin-top: 7px; height: 3px; border-radius: 2px;
+  background: rgba(200, 224, 245, 0.16); overflow: hidden;
+}
+#phaseFill { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #9fc6e8, #e8f3ff); }
+
+#meters {
+  position: absolute; top: 18px; right: 20px; width: 208px;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 12px;
+  padding: 12px 13px; backdrop-filter: blur(6px);
+}
+
+.meterHead { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.16em; color: var(--dim); }
+.meterHead b { color: var(--ink); font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+.tube { margin-top: 6px; height: 9px; border-radius: 5px; background: rgba(210, 232, 250, 0.12); overflow: hidden; }
+.tube.small { height: 5px; margin-top: 4px; }
+#warmthFill { display: block; height: 100%; width: 100%; border-radius: 5px; background: linear-gradient(90deg, #ffcf7a, #ff8a3d); transition: width 140ms linear, background 400ms linear; }
+#draftFill { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #6fa8d6, #b9e2ff); transition: width 240ms linear; }
+
+.chips { display: flex; gap: 8px; margin-top: 11px; }
+.chip {
+  flex: 1; display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--dim);
+  background: rgba(255, 255, 255, 0.05); border-radius: 7px; padding: 5px 7px;
+}
+.chip b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.chip i { width: 7px; height: 7px; border-radius: 50%; }
+.chip.ember i { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+.chip.fire i { background: #ff7a3c; box-shadow: 0 0 8px #ff7a3c; }
+
+.draft { margin-top: 10px; font-size: 9px; letter-spacing: 0.16em; color: var(--dim); }
+
+#objective {
+  position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+  text-align: center; width: min(680px, 80vw);
+  display: flex; flex-direction: column; gap: 5px;
+}
+#objectiveTitle { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+#objectiveHint { font-size: 12px; color: var(--dim); text-shadow: 0 2px 8px rgba(0,0,0,0.9); }
+
+#hotbar {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  display: flex; gap: 8px; pointer-events: auto;
+}
+.slot {
+  width: 62px; height: 58px; border-radius: 9px;
+  background: var(--panel); border: 1px solid var(--edge);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 9px; color: var(--dim); letter-spacing: 0.06em;
+  transition: border-color 120ms linear, transform 120ms linear;
+}
+.slot.active { border-color: var(--ember); transform: translateY(-3px); box-shadow: 0 0 20px rgba(255, 150, 70, 0.25); }
+.slot .swatch { width: 22px; height: 22px; border-radius: 4px; box-shadow: inset 0 -6px 10px rgba(0,0,0,0.35); }
+.slot .count { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 10px; }
+.slot.empty { opacity: 0.45; }
+
+#toast {
+  position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%);
+  font-size: 13px; color: var(--ember); opacity: 0;
+  transition: opacity 200ms linear;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+}
+#toast.show { opacity: 1; }
+
+/* --- screens -------------------------------------------------------------------------------- */
+
+.screen {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(8, 14, 22, 0.18), rgba(4, 8, 13, 0.62) 72%),
+    linear-gradient(180deg, rgba(6, 10, 16, 0.22), rgba(4, 7, 11, 0.55));
+  pointer-events: auto;
+  z-index: 10;
+}
+
+.titleInner { width: min(660px, 86vw); text-align: center; }
+
+/* The title sits left so the valley and the fire stay in the picture. */
+#title {
+  justify-content: flex-start;
+  padding-left: 7vw;
+  background:
+    linear-gradient(90deg, rgba(4, 8, 13, 0.93) 0%, rgba(4, 8, 13, 0.8) 32%, rgba(4, 8, 13, 0.22) 64%, rgba(4, 8, 13, 0.04) 100%),
+    linear-gradient(180deg, rgba(4, 7, 11, 0.5), rgba(4, 7, 11, 0.12) 42%, rgba(4, 7, 11, 0.55));
+}
+#title .titleInner { width: min(560px, 52vw); text-align: left; }
+#title .lede { margin-left: 0; }
+#title .keys { justify-content: flex-start; }
+#result .titleInner { text-align: center; margin: 0 auto; }
+
+.kicker {
+  margin: 0 0 10px; font-size: 11px; letter-spacing: 0.34em; text-transform: uppercase; color: var(--ember);
+}
+
+h1 {
+  margin: 0 0 18px; font-family: var(--serif); font-weight: 500;
+  font-size: clamp(46px, 8vw, 84px); letter-spacing: 0.14em; line-height: 0.98;
+  text-shadow: 0 0 60px rgba(255, 140, 60, 0.28);
+}
+
+.lede { margin: 0 auto 12px; max-width: 520px; font-size: 15px; line-height: 1.6; color: #cfdcea; }
+.lede.twist { color: var(--ember); font-style: italic; }
+
+.keys {
+  list-style: none; padding: 0; margin: 22px auto 26px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px;
+  font-size: 12px; color: var(--dim); max-width: 520px;
+}
+.keys li { display: flex; align-items: center; gap: 6px; }
+
+kbd {
+  font-family: var(--font); font-size: 11px; color: var(--ink);
+  background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px; padding: 3px 7px; min-width: 22px;
+}
+
+button {
+  font-family: var(--font); font-size: 14px; font-weight: 600; letter-spacing: 0.04em;
+  color: #1a1008; background: linear-gradient(180deg, #ffc271, #f08a3c);
+  border: 0; border-radius: 9px; padding: 13px 26px; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(240, 120, 50, 0.28);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+button:hover { transform: translateY(-1px); box-shadow: 0 14px 34px rgba(240, 120, 50, 0.36); }
+button:active { transform: translateY(1px); }
+
+.small { margin-top: 16px; font-size: 11px; color: #7f93a8; }
+
+.stats { display: flex; justify-content: center; gap: 26px; margin: 8px 0 26px; }
+.stats div { display: flex; flex-direction: column; gap: 3px; }
+.stats b { font-family: var(--serif); font-size: 26px; font-weight: 500; }
+.stats span { font-size: 10px; letter-spacing: 0.16em; color: var(--dim); }
+
+#shotTag {
+  position: fixed; left: 16px; bottom: 12px; font-size: 11px; color: #7f93a8; letter-spacing: 0.2em;
+}
