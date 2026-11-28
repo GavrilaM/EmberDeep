@@ -185,8 +185,8 @@ export class Player {
     return id;
   }
 
-  onSwingEnd(world) {
-    if (this.swingBrush <= 0) return 0;
+  onSwingEnd(world, minHits = 0) {
+    if (this.swingBrush < minHits) return 0;
     const t = this.swingTarget;
     if (!t) return 0;
     const id = world.get(t.x, t.y);
@@ -352,10 +352,10 @@ export class Player {
   finishPlace(world) {
     this.swing = 'idle';
     this.swingT = 0;
+    const target = this.swingTarget;
     this.swingTarget = null;
     this.swingBrush = 0;
-    this.place(world, this.swingTarget.x, this.swingTarget.y);
-    this.swingTarget = null;
+    if (target) this.place(world, target.x, target.y);
   }
 
   finishFeed(world) {

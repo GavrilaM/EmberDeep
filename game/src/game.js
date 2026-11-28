@@ -11,7 +11,7 @@ import { Camera } from './camera.js';
 import { WorldRenderer, SkyRenderer, PlumeRenderer } from './render_world.js';
 import { Hud } from './render_ui.js';
 import { Audio } from './audio.js';
-import { AIR, BRAZIER, colorOf } from './blocks.js';
+import { AIR, BRAZIER, SNOW, STONE, DEEPSTONE, EMBER_ORE, colorOf } from './blocks.js';
 import { clamp, lerp } from './random.js';
 
 const DAY_SKY = new THREE.Color(0x8fb3cc);
@@ -171,7 +171,7 @@ export class Game {
           else this.say('The fire already has enough fuel.');
         }
       }
-      if (key >= '1' && key <= '5') {
+      if (key >= '1' && key <= '6') {
         const keys = ['timber', 'brick', 'stone', 'snow', 'wood', 'brazier'];
         this.player.selected = keys[Number(key) - 1];
         this.hud.cache = {};
@@ -224,8 +224,19 @@ export class Game {
             }
           }
         }
+        // Place immediately on right-click so a quick click works.
+        if (this.player.swing === 'place' && this.player.swingTarget) {
+          const placed = this.player.place(this.world, this.player.swingTarget.x, this.player.swingTarget.y);
+          if (placed) {
+            this.stats.placed++;
+            this.audio.place();
+          }
+          this.player.swing = 'idle';
+          this.player.action = 'idle';
+          this.player.swingTarget = null;
+        }
       }
-      this.worldRenderer.rebuild(this.world);
+      this.worldRenderer.rebuild(this.world, this.heat, this.camera);
       this.hud.cache = {};
     });
     canvas.addEventListener('mouseup', (event) => {
@@ -240,9 +251,17 @@ export class Game {
             this.audio.dig(id === SNOW ? 0.28 : id === STONE || id === DEEPSTONE ? 1 : id === EMBER_ORE ? 1.4 : 0.5);
             if (id === BRAZIER) this.say('You took the brazier apart.');
           }
+        } else if (this.player.swingTarget) {
+          // Quick click: one strike, no hold needed.
+          const id = this.player.mine(this.world, this.player.swingTarget.x, this.player.swingTarget.y);
+          if (id) {
+            this.stats.mined++;
+            this.audio.dig(id === SNOW ? 0.28 : id === STONE || id === DEEPSTONE ? 1 : id === EMBER_ORE ? 1.4 : 0.5);
+            if (id === BRAZIER) this.say('You took the brazier apart.');
+          }
         }
         this.player.swingBrush = 0;
-        this.worldRenderer.rebuild(this.world);
+        this.worldRenderer.rebuild(this.world, this.heat, this.camera);
         this.hud.cache = {};
       }
     });
@@ -334,7 +353,7 @@ export class Game {
   heatStep() {
     this.heat.step(1 / CONFIG.heat.hz);
     this.worldRenderer.updateHeat(this.world, this.heat, this.camera.camera);
-    this.worldRenderer.rebuildBraziers(this.world, this.heat, this.worldRenderer.camera);
+    this.worldRenderer.rebuildHeat(this.world, this.heat, this.worldRenderer.camera);
   }
 
   update(dt) {
@@ -539,7 +558,7 @@ export class Game {
     if (this.state !== 'play') {
       hint = '';
     } else if (info.phase === PHASE.NIGHT && lit === 0) {
-      hint = 'No fire burning. Pick the brazier (5), place it, and press F to feed it.';
+      hint = 'No fire burning. Pick the brazier (6), place it, and press F to feed it.';
     } else if (info.phase === PHASE.NIGHT && draft > 0.42) {
       hint = 'Draft over your head: warm air is climbing out. Seal the opening above you.';
     } else if (nearFuel !== null && nearFuel < 9) {

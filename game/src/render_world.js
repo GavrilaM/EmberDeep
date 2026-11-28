@@ -181,7 +181,8 @@ export class WorldRenderer {
     this.scene.add(this.oreGlow);
 
     this.version = world.version;
-    this.rebuildBraziers(world, heat, camera);
+    this.rebuildBraziers(world);
+    if (heat && camera) this.rebuildHeat(world, heat, camera);
 
     // Mop heads as little brown sprites, so they read as small debris.
     if (this.mopSprites) this.scene.remove(this.mopSprites);
@@ -239,7 +240,7 @@ export class WorldRenderer {
     }
   }
 
-  updateHeat(world, heat, camera) {
+  rebuildHeat(world, heat, camera) {
   }
 
   updateBraziers(world, time) {
@@ -274,7 +275,7 @@ export class WorldRenderer {
 
   // Show the heat where it is, scaled by how warm the cell is. Cameras rotate these quads, so
   // they always face the player.
-  rebuildBraziers(world, heat, camera) {
+  rebuildHeat(world, heat, camera) {
     const cells = [];
     const w = world.width;
     const h = world.height;
