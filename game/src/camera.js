@@ -4,14 +4,24 @@
 import * as THREE from '../vendor/three.min.js';
 import { CONFIG } from './config.js';
 import { clamp, lerp } from './random.js';
+import { BLOCKS } from './blocks.js';
+
+const BLOCKS_INFO = BLOCKS;
 
 export class Camera {
   constructor(canvas) {
+    this.gameWorld = null;
+    this.gamePlayer = null;
     this.camera = new THREE.OrthographicCamera(-16, 16, 9, -9, 0.1, 120);
     this.canvas = canvas;
     this.target = new THREE.Vector3(48, 32, 0);
     this.shake = 0;
     this.resize();
+  }
+
+  setWorld(world, player) {
+    this.gameWorld = world;
+    this.gamePlayer = player;
   }
 
   resize() {
@@ -27,7 +37,7 @@ export class Camera {
 
   snap(x, y, world) {
     this.target.set(x, y, 0);
-        this.apply();
+    this.apply();
   }
 
   follow(x, y, world, dt, immediate = false) {
@@ -75,6 +85,7 @@ export class Camera {
   }
 
   // Screen point to the front plane (z = 0), the one plane the player edits.
+  // Returns the targeted block id and a short label the UI can show at the cursor.
   pick(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(
@@ -86,6 +97,17 @@ export class Camera {
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     const hit = new THREE.Vector3();
     if (!ray.ray.intersectPlane(plane, hit)) return null;
-    return { x: Math.floor(hit.x), y: Math.floor(hit.y) };
+    const x = Math.floor(hit.x);
+    const y = Math.floor(hit.y);
+    const cx = Math.floor(hit.x);
+    const cy = Math.floor(hit.y);
+    const world = this.gameWorld;
+    const id = world ? world.get(x, y) : 0;
+    const info = id ? { id, x, y, name: BLOCKS_INFO[id] ? BLOCKS_INFO[id].name : 'air', desc: BLOCKS_INFO[id] ? BLOCKS_INFO[id].desc : '' } : null;
+    const canMine = world && world.canMine(x, y) && this.gamePlayer && this.gamePlayer.inReach(x, y);
+    const canPlace = world && this.gamePlayer && this.gamePlayer.canPlace(world, x, y);
+    const outOfReach = world && this.gamePlayer && !this.gamePlayer.inReach(x, y) && (canMine || canPlace);
+    return { x, y, id, info, canMine, canPlace, outOfReach };
   }
+
 }

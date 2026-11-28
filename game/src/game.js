@@ -43,12 +43,14 @@ export class Game {
     this.scene.add(this.fill);
 
     this.camera = new Camera(canvas);
+    this.camera.setWorld(this.world, this.player);
     this.sky = new SkyRenderer(this.scene);
     this.worldRenderer = new WorldRenderer(this.scene);
     this.plume = new PlumeRenderer(this.scene);
     this.hud = new Hud();
     this.audio = new Audio();
     this.frost = new Frost();
+    this.creature = null;
 
     this.selection = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02, 1.02, 1.02)),
@@ -93,7 +95,8 @@ export class Game {
     this.heat = new HeatField(this.world);
     this.frost = new Frost();
     this.player = new Player(this.world.spawn.x, this.world.spawn.y);
-    this.worldRenderer.rebuild(this.world);
+    this.camera.setWorld(this.world, this.player);
+    this.worldRenderer.rebuild(this.world, this.heat, this.camera);
     this.stage = 0;
     this.stageTime = 0;
     this.night = 0;
@@ -105,6 +108,7 @@ export class Game {
     this.hud.cache = {};
     this.hud.showResult(null);
     this.hover = null;
+    this.creature = this.spawnGrazer();
   }
 
   begin() {
@@ -114,6 +118,7 @@ export class Game {
     this.hud.showTitle(false);
     this.hud.showResult(null);
     this.say('The valley is cold. Get a fire in the rock before dark.');
+    this.creature = this.spawnGrazer();
   }
 
   restart() {
@@ -123,6 +128,7 @@ export class Game {
     this.hud.showTitle(false);
     this.hud.showResult(null);
     this.say('A fresh valley, the same cold.');
+    this.creature = this.spawnGrazer();
   }
 
   resize() {
@@ -156,13 +162,19 @@ export class Game {
           this.stats.fed++;
           this.audio.feed();
           this.say('You feed the fire an ember.');
+          this.player.pickBrazier();
         } else {
-          this.say('No ember to spare, or no brazier within reach.');
+          const hint = this.player.refuelHint;
+          if (hint === 'none') this.say('No brazier nearby to feed.');
+          else if (hint === 'far') this.say('The brazier is too far to feed. Move closer.');
+          else if (hint === 'need') this.say('No ember to spare. Mine ember ore for fuel.');
+          else this.say('The fire already has enough fuel.');
         }
       }
       if (key >= '1' && key <= '5') {
-        const keys = ['timber', 'brick', 'stone', 'snow', 'brazier'];
+        const keys = ['timber', 'brick', 'stone', 'snow', 'wood', 'brazier'];
         this.player.selected = keys[Number(key) - 1];
+        this.hud.cache = {};
       }
     });
 
@@ -190,25 +202,53 @@ export class Game {
       const cell = this.camera.pick(event.clientX, event.clientY);
       if (!cell) return;
       if (event.button === 0) {
-        const id = this.player.mine(this.world, cell.x, cell.y);
-        if (id) {
-          this.stats.mined++;
-          this.audio.dig(1);
-          if (id === BRAZIER) this.say('You took the brazier apart.');
+        if (this.player.swing === 'idle' && this.player.action === 'idle') {
+          this.player.startMine(this.world, cell);
+          if (this.player.swing !== 'mine') {
+            const id = this.player.mine(this.world, cell.x, cell.y);
+            if (id) {
+              this.stats.mined++;
+              this.audio.dig(id === SNOW ? 0.28 : id === STONE || id === DEEPSTONE ? 1 : id === EMBER_ORE ? 1.4 : 0.5);
+              if (id === BRAZIER) this.say('You took the brazier apart.');
+            }
+          }
         }
         this.hud.cache = {};
       } else if (event.button === 2) {
-        if (this.player.place(this.world, cell.x, cell.y)) {
-          this.stats.placed++;
-          this.audio.place();
+        if (this.player.swing === 'idle' && this.player.action === 'idle') {
+          this.player.startPlace(this.world, cell);
+          if (this.player.swing !== 'place') {
+            if (this.player.place(this.world, cell.x, cell.y)) {
+              this.stats.placed++;
+              this.audio.place();
+            }
+          }
         }
       }
       this.worldRenderer.rebuild(this.world);
       this.hud.cache = {};
     });
+    canvas.addEventListener('mouseup', (event) => {
+      if (this.state !== 'play') return;
+      if (event.button === 0 && this.player.swing === 'mine' && this.player.action === 'mine') {
+        this.player.swing = 'idle';
+        this.player.action = 'idle';
+        if (this.player.swingBrush > 0) {
+          const id = this.player.onSwingEnd(this.world);
+          if (id) {
+            this.stats.mined++;
+            this.audio.dig(id === SNOW ? 0.28 : id === STONE || id === DEEPSTONE ? 1 : id === EMBER_ORE ? 1.4 : 0.5);
+            if (id === BRAZIER) this.say('You took the brazier apart.');
+          }
+        }
+        this.player.swingBrush = 0;
+        this.worldRenderer.rebuild(this.world);
+        this.hud.cache = {};
+      }
+    });
 
     canvas.addEventListener('wheel', (event) => {
-      const keys = ['timber', 'brick', 'stone', 'snow', 'brazier'];
+      const keys = ['timber', 'brick', 'stone', 'snow', 'wood', 'brazier'];
       const index = keys.indexOf(this.player.selected);
       const next = (index + (event.deltaY > 0 ? 1 : keys.length - 1)) % keys.length;
       this.player.selected = keys[next];
@@ -226,6 +266,13 @@ export class Game {
   get isBlizzard() {
     const info = this.stageInfo;
     return !!(info.final && this.stageTime / info.dur > CONFIG.time.blizzardAt);
+  }
+
+  get blizzardIntensity() {
+    const info = this.stageInfo;
+    if (!info.final) return 0;
+    const p = this.stageTime / info.dur;
+    return p > CONFIG.time.blizzardAt ? Math.min(1, (p - CONFIG.time.blizzardAt) / (1 - CONFIG.time.blizzardAt)) : 0;
   }
 
   advanceStage() {
@@ -287,7 +334,7 @@ export class Game {
   heatStep() {
     this.heat.step(1 / CONFIG.heat.hz);
     this.worldRenderer.updateHeat(this.world, this.heat, this.camera.camera);
-    this.worldRenderer.rebuildBraziers(this.world);
+    this.worldRenderer.rebuildBraziers(this.world, this.heat, this.worldRenderer.camera);
   }
 
   update(dt) {
@@ -301,7 +348,7 @@ export class Game {
       }
     }
 
-    const blizzardTarget = this.isBlizzard ? 1 : 0;
+    const blizzardTarget = this.blizzardIntensity;
     this.blizzard = lerp(this.blizzard, blizzardTarget, Math.min(1, dt * 0.9));
 
     const nightTarget = this.state === 'title' || this.state === 'play'
@@ -320,12 +367,21 @@ export class Game {
     this.scene.fog.color.copy(this.scene.background);
     this.scene.fog.near = 30 - this.blizzard * 12;
     this.scene.fog.far = 90 - this.blizzard * 42;
+    if (this.creature && this.creature.state === 'shelter') {
+      const shelterX = Math.max(1, Math.floor(this.world.spawn.x) - 9) + 4;
+      const shelterY = this.world.cave ? this.world.cave.floor : Math.floor(this.world.surface[Math.floor(this.world.spawn.x)]);
+      const dx = shelterX + 0.5 - this.creature.x;
+      const dy = shelterY + 0.5 - this.creature.y;
+      if (Math.hypot(dx, dy) < 0.6) this.creature.inShelter = true;
+      else this.creature.inShelter = false;
+    }
 
     if (this.state === 'play' && !this.paused) {
+      this.player.world = this.world;
       this.player.update(dt, this.input, this.world, this.frost.shiver > 0.55);
       const frozen = this.frost.update(dt, this.player, this.world, this.heat, info.phase, this.isBlizzard > 0.35);
       if (frozen) this.lose();
-      this.heatAcc += dt;
+      this.player.tickSwing(dt, this.world);
       let steps = 0;
       while (this.heatAcc >= 1 / CONFIG.heat.hz && steps < 3) {
         this.heatAcc -= 1 / CONFIG.heat.hz;
@@ -333,6 +389,8 @@ export class Game {
         steps++;
       }
       if (steps === 3) this.heatAcc = 0;
+      this.player.world = this.world;
+      this.camera.setWorld(this.world, this.player);
     } else {
       this.frost.inspect(this.player, this.world, this.heat);
     }
@@ -345,14 +403,92 @@ export class Game {
 
     this.camera.follow(this.player.x, this.player.y, this.world, dt, this.state !== 'play');
     this.camera.update(dt);
-    this.worldRenderer.updatePlayer(this.player, this.time, this.frost.shiver > 0.3);
+    this.worldRenderer.updatePlayer(this.player, this.time, this.frost.shiver > 0.3, this.creature);
     this.worldRenderer.updateBraziers(this.world, this.time);
     this.sky.update(dt, this.time, this.camera, clamp(this.blizzard + this.night * 0.5, 0, 1), this.night);
     this.plume.update(dt, this.world, this.heat, this.camera);
     this.audio.setAmbience(this.night, this.blizzard, this.litCount, this.frost.heatHere);
 
     this.updateSelection();
+    this.updateCreature(dt);
     this.updateHud(dt);
+  }
+
+  updateCreature(dt) {
+    if (!this.creature) {
+      if (this.state === 'play') {
+        this.creature = this.spawnGrazer();
+        this.creatureDone = false;
+      }
+      return;
+    }
+    this.creatureDone = true;
+    const c = this.creature;
+    const speed = 1.4;
+    if (c.state === 'wander') {
+      if (c.t <= 0) {
+        c.targetX = c.x + (Math.random() - 0.5) * 6;
+        c.targetY = c.y + (Math.random() - 0.5) * 3;
+        c.targetY = Math.max(1, c.targetY);
+        c.t = 1 + Math.random() * 2;
+      }
+      c.t -= dt;
+      const dx = c.targetX - c.x;
+      const dy = c.targetY - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.1) {
+        c.x += (dx / d) * speed * dt;
+        c.y += (dy / d) * speed * dt;
+        c.facing = dx > 0 ? 1 : -1;
+      }
+      if (this.isBlizzard > 0.5) {
+        c.state = 'shelter';
+        c.t = 0;
+      }
+    } else if (c.state === 'shelter') {
+      const sx = Math.floor(this.world.spawn.x);
+      const sy = Math.floor(this.world.surface[sx]);
+      const shelterX = Math.max(1, sx - 9);
+      const shelterY = this.world.cave ? this.world.cave.floor : sy;
+      const tx = shelterX + 4;
+      const ty = shelterY;
+      const dx = tx - c.x;
+      const dy = ty - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.1) {
+        c.x += (dx / d) * speed * 1.1 * dt;
+        c.y += (dy / d) * speed * 1.1 * dt;
+        c.facing = dx > 0 ? 1 : -1;
+      } else {
+        c.resting = (c.resting + dt) % 8;
+      }
+      if (this.isBlizzard < 0.1) {
+        c.state = 'wander';
+        c.t = 0;
+      }
+    }
+    c.bob += dt * 6;
+  }
+
+  spawnGrazer() {
+    const sx = Math.floor(this.world.spawn.x);
+    const sy = Math.floor(this.world.surface[sx]);
+    return {
+      x: sx + 6,
+      y: sy,
+      facing: 1,
+      bob: 0,
+      state: 'wander',
+      t: 0,
+      targetX: sx + 6,
+      targetY: sy,
+      resting: 0,
+    };
+  }
+
+  get isBlizzard() {
+    const info = this.stageInfo;
+    return !!(info.final && this.stageTime / info.dur > CONFIG.time.blizzardAt);
   }
 
   get litCount() {

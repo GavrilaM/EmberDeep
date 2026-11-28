@@ -26,6 +26,20 @@ export const CONFIG = {
     width: 0.62,
     height: 1.74,
     reach: 5.4,
+    toolRange: 3.0,
+    swingDur: 0.34,
+    swingReturn: 0.16,
+    swingReach: 0.55,
+    swingEnter: 0.1,
+    swingFeedEnter: 0.1,
+    swingFeedIdle: 0.5,
+    swingFeedExit: 0.2,
+    swingPlace: 0.28,
+    swingPlaceRecover: 0.2,
+    swingPlaceArc: 0.34,
+    placeRecoverOnly: 0.12,
+    campRadius: 4.0,
+    campGaze: 0.4,
   },
 
   heat: {
@@ -37,6 +51,8 @@ export const CONFIG = {
     vent: 0.05,            // warm air lost through a cell standing beside open sky
     max: 1,
     emberSeconds: 48,      // one ember keeps one brazier lit this long
+    fuelWarn: 0.4,         // F hint switches from 'enough' to 'feed it' below this
+    fuelReserve: 0.18,     // 'fire has enough fuel' threshold above this
   },
 
   warmth: {
@@ -67,6 +83,7 @@ export const CONFIG = {
     brick: 12,
     braziers: 2,
     embers: 10,
+    handTool: 'pick',
   },
 
   reachableDepth: 30,

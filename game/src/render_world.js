@@ -4,7 +4,7 @@
 
 import * as THREE from '../vendor/three.min.js';
 import { CONFIG } from './config.js';
-import { AIR, BRAZIER, EMBER_ORE, ICE, SNOW, colorOf, isSolid } from './blocks.js';
+import { AIR, BRAZIER, DEAD_TREE, EMBER_ORE, ICE, MOPHEAD, SNOW, WOOD, colorOf, isSolid } from './blocks.js';
 import { clamp, hash2, lerp, makeRng } from './random.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -80,12 +80,13 @@ export class WorldRenderer {
     this.brazierLight = new THREE.PointLight(0xffb070, 0, 24, 1.05);
     scene.add(this.brazierLight);
 
-    this.oreGlow = null;
+        this.oreGlow = null;
+    this.mopSprites = null;
+    this.creatureMesh = null;
     this.player = createPlayerMesh();
     scene.add(this.player);
-  }
-
-  rebuild(world) {
+    this.buildCreatureMesh();
+  }  rebuild(world, heat, camera) {
     const w = world.width;
     const h = world.height;
     const capacity = w * h;
@@ -109,7 +110,18 @@ export class WorldRenderer {
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const id = world.get(x, y);
-        if (!isSolid(id)) continue;
+        if (id === MOPHEAD) continue; // mop heads are tiny sprites, not cubes
+        if (!isSolid(id) && id !== DEAD_TREE) continue;
+        if (id === DEAD_TREE) {
+          // Dead trees render as thin brown posts.
+          m.makeTranslation(x + 0.5, y + 0.5, -0.5);
+          this.front.setMatrixAt(n, m);
+          const jitter = 0.9 + hash2(x, y, 91) * 0.2;
+          c.setHex(0x5a3a22).multiplyScalar(jitter);
+          this.front.setColorAt(n, c);
+          n++;
+          continue;
+        }
         m.makeTranslation(x + 0.5, y + 0.5, -0.5);
         this.front.setMatrixAt(n, m);
         // A little per-block variation keeps a wall of stone from reading as one flat slab.
@@ -127,7 +139,7 @@ export class WorldRenderer {
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const id = world.initial[x + y * w];
-        const solid = isSolid(id);
+        const solid = isSolid(id) || id === DEAD_TREE;
         // Below the old ground line, an air cell still has rock behind it: a cave wall, so a
         // dug room reads as dug and never as a window to the sky.
         const underground = y < world.surface[x];
@@ -138,8 +150,11 @@ export class WorldRenderer {
           this.backdrop.setMatrixAt(b, m);
           const shade = layer === 0 ? 0.8 : 0.55;
           const jitter = 0.9 + hash2(x, y, 37) * 0.2;
-          if (solid) c.setHex(colorOf(id)).multiplyScalar((layer === 0 ? 0.62 : 0.4) * jitter);
-          else c.setHex(0x46566a).multiplyScalar(shade * jitter);
+          let col;
+          if (id === DEAD_TREE) col = 0x4a2a12;
+          else if (solid) col = colorOf(id);
+          else col = 0x46566a;
+          c.setHex(col).multiplyScalar((layer === 0 ? 0.62 : 0.4) * jitter);
           this.backdrop.setColorAt(b, c);
           b++;
         }
@@ -166,7 +181,23 @@ export class WorldRenderer {
     this.scene.add(this.oreGlow);
 
     this.version = world.version;
-    this.rebuildBraziers(world);
+    this.rebuildBraziers(world, heat, camera);
+
+    // Mop heads as little brown sprites, so they read as small debris.
+    if (this.mopSprites) this.scene.remove(this.mopSprites);
+    const mopGeo = new THREE.BufferGeometry();
+    const mopPositions = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (world.get(x, y) === MOPHEAD) mopPositions.push(x + 0.5, y + 0.5, 0.25);
+      }
+    }
+    mopGeo.setAttribute('position', new THREE.Float32BufferAttribute(mopPositions, 3));
+    this.mopSprites = new THREE.Points(mopGeo, new THREE.PointsMaterial({
+      size: 4.5, map: glowTexture(), color: 0x7a5a3a, transparent: true, opacity: 0.7,
+      blending: THREE.NormalBlending, depthWrite: false, sizeAttenuation: true,
+    }));
+    this.scene.add(this.mopSprites);
   }
 
   rebuildBraziers(world) {
@@ -208,6 +239,9 @@ export class WorldRenderer {
     }
   }
 
+  updateHeat(world, heat, camera) {
+  }
+
   updateBraziers(world, time) {
     let brightest = null;
     for (const [index, mesh] of this.brazierMeshes) {
@@ -240,7 +274,7 @@ export class WorldRenderer {
 
   // Show the heat where it is, scaled by how warm the cell is. Cameras rotate these quads, so
   // they always face the player.
-  updateHeat(world, heat, camera) {
+  rebuildBraziers(world, heat, camera) {
     const cells = [];
     const w = world.width;
     const h = world.height;
@@ -276,7 +310,7 @@ export class WorldRenderer {
     if (this.heatMesh.instanceColor) this.heatMesh.instanceColor.needsUpdate = true;
   }
 
-  updatePlayer(player, time, cold) {
+  updatePlayer(player, time, cold, creature) {
     const p = this.player;
     p.position.set(player.x, player.y, 0.32);
     p.rotation.y = player.facing > 0 ? 0.12 : Math.PI - 0.12;
@@ -289,6 +323,16 @@ export class WorldRenderer {
       legL.rotation.x = swing;
       legR.rotation.x = -swing;
     }
+    const hand = p.getObjectByName('hand');
+    if (hand) {
+      hand.rotation.x = player.swing === 'mine' ? -Math.sin(player.swingT / CONFIG.player.swingDur * Math.PI) * 0.6 : 0;
+      hand.rotation.z = player.swing === 'mine' ? -0.1 : 0;
+    }
+    const tool = p.getObjectByName('tool');
+    if (tool) {
+      tool.rotation.x = player.swing === 'mine' ? Math.sin(player.swingT / CONFIG.player.swingDur * Math.PI * 2) * 0.4 : 0;
+      tool.rotation.z = player.swing === 'mine' ? Math.sin(player.swingT / CONFIG.player.swingDur * Math.PI) * 0.3 : 0;
+    }
     const lantern = p.getObjectByName('lantern');
     if (lantern) {
       lantern.material.color.setHex(cold ? 0xffb066 : 0xffd9a0);
@@ -296,6 +340,89 @@ export class WorldRenderer {
     }
     const scarf = p.getObjectByName('scarf');
     if (scarf) scarf.rotation.z = Math.sin(time * 2.2) * 0.12 + (player.moving ? 0.15 : 0);
+    if (this.creatureMesh) this.updateCreatureMesh(creature, time);
+  }
+
+  updateCreatureMesh(creature, time) {
+    const m = this.creatureMesh;
+    if (!m) return;
+    m.position.set(creature.x, creature.y, 0.28);
+    m.rotation.y = creature.facing > 0 ? 0 : Math.PI;
+    const bob = Math.abs(Math.sin(creature.bob)) * 0.04;
+    m.position.y += bob;
+    const legL = m.getObjectByName('legL');
+    const legR = m.getObjectByName('legR');
+    const swing = Math.sin(creature.bob) * 0.3;
+    if (legL && legR) {
+      legL.rotation.x = swing;
+      legR.rotation.x = -swing;
+    }
+    const head = m.getObjectByName('head');
+    if (head) {
+      if (creature.state === 'shelter') {
+        head.position.y = 0.05;
+      } else {
+        head.position.y = 0;
+      }
+    }
+    const resting = m.getObjectByName('resting');
+    if (resting) {
+      resting.visible = creature.state === 'shelter';
+      resting.position.y = creature.state === 'shelter' ? 0.14 : -999;
+    }
+    const glow = m.getObjectByName('glow');
+    if (glow) {
+      glow.position.set(0, 0, 0);
+      glow.visible = creature.state !== 'shelter';
+    }
+  }
+
+  buildCreatureMesh() {
+    const g = new THREE.Group();
+    const skin = new THREE.MeshLambertMaterial({ color: 0xc98a4a });
+    const coat = new THREE.MeshLambertMaterial({ color: 0x6a4a2a });
+
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.4, 0.16), new THREE.MeshLambertMaterial({ color: 0x3a2a1a }));
+    legL.position.set(-0.08, 0.2, 0);
+    legL.name = 'legL';
+    g.add(legL);
+
+    const legR = legL.clone();
+    legR.position.x = 0.08;
+    legR.name = 'legR';
+    g.add(legR);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.24), coat);
+    body.position.set(0, 0.66, 0);
+    g.add(body);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), skin);
+    head.position.set(0, 1.06, 0);
+    head.name = 'head';
+    g.add(head);
+
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 6), new THREE.MeshLambertMaterial({ color: 0x8a5a2a }));
+    ear.position.set(0, 1.16, 0);
+    ear.rotation.x = 0.2;
+    ear.rotation.z = 0;
+    g.add(ear);
+
+    const resting = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.3), new THREE.MeshLambertMaterial({ color: 0x9a7a5a }));
+    resting.position.set(0, -0.14, 0);
+    resting.name = 'resting';
+    resting.visible = false;
+    g.add(resting);
+
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffaa44 }));
+    glow.position.set(0, 0.66, 0);
+    glow.name = 'glow';
+    glow.visible = false;
+    g.add(glow);
+
+    g.position.set(-999, -999, 0);
+    this.scene.add(g);
+    this.creatureMesh = g;
+    return g;
   }
 }
 

@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import { makeRng, noise1, noise2 } from './random.js';
 import {
-  AIR, BEDROCK, BRAZIER, DEEPSTONE, EMBER_ORE, ICE, SNOW, SOIL, STONE, TIMBER,
+  AIR, BEDROCK, BRAZIER, DEAD_TREE, DEEPSTONE, EMBER_ORE, ICE, MOPHEAD, SNOW, SOIL, STONE, TIMBER, WOOD,
   isSolid, isBreakable,
 } from './blocks.js';
 
@@ -186,6 +186,34 @@ export class World {
       this.cells[x + (g - 1) * w] = STONE; // a swept stone floor
     }
     this.cave = { x0: spawnX - 9, x1: spawnX - 1, floor: g - 1, ceiling: g + 2 };
+
+    // Dead trees and mop heads scattered across the valley as landmarks and resources.
+    for (let tries = 0; tries < 40; tries++) {
+      const x = 2 + Math.floor(rng() * (w - 4));
+      if (x >= spawnX - 11 && x <= spawnX + 11) continue; // keep the spawn platform clear
+      const sy = ground[x];
+      if (sy >= h - 3) continue;
+      // A dead snag: a vertical stack of DEAD_TREE topped by a mop head.
+      if (rng() < 0.6) {
+        const top = sy + 1 + Math.floor(rng() * 3);
+        for (let yy = sy + 1; yy <= top; yy++) {
+          this.cells[x + yy * w] = DEAD_TREE;
+        }
+        this.cells[x + (top + 1) * w] = MOPHEAD;
+        // A few fallen branches around the base as WOOD.
+        if (rng() < 0.5) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0) continue;
+            const nx = x + dx;
+            if (this.inBounds(nx, sy + 1)) this.cells[nx + (sy + 1) * w] = WOOD;
+          }
+        }
+      } else {
+        // A fallen log: a horizontal WOOD block at the surface.
+        this.cells[x + (sy + 1) * w] = WOOD;
+        if (rng() < 0.5 && this.inBounds(x + 1, sy + 1)) this.cells[x + 1 + (sy + 1) * w] = WOOD;
+      }
+    }
 
     for (let x = 0; x < w; x++) this.recomputeColumn(x);
     // The top solid cell of each column in the untouched valley. Everything below it is rock, so
