@@ -32,7 +32,7 @@ vendored three.js, no build step and no network request at run time.
 
 - `A` / `D` walk, `Space` jump
 - left click mines, right click builds
-- `1`–`5` pick timber, brick, stone, snow, wood or a brazier
+- `1`–`6` pick timber, brick, stone, snow, wood, or a brazier (key 6)
 - `F` feeds an ember to a brazier within reach
 - `R` starts a fresh run
 
