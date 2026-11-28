@@ -32,19 +32,21 @@ vendored three.js, no build step and no network request at run time.
 
 - `A` / `D` walk, `Space` jump
 - left click mines, right click builds
-- `1`–`5` pick timber, brick, stone, snow or a brazier
+- `1`–`5` pick timber, brick, stone, snow, wood or a brazier
 - `F` feeds an ember to a brazier within reach
 - `R` starts a fresh run
 
-Mine ember ore out of the rock for fuel, light a brazier, seal the openings you made, and last until
-the third dawn. The third night ends in a blizzard that tests the shelter you actually built.
+Mine ember ore out of the rock for fuel, chop dead trees for wood, light a brazier, seal the openings
+you made, and last until the third dawn. The third night ends in a blizzard that tests the shelter you
+actually built. Dead trees stand as frost-stripped snags across the valley — landmarks worth finding
+and a reliable source of wood.
 
 ## How it is built
 
 - `game/` — the game: `index.html`, `src/` ES modules, `vendor/three.min.js` (r187, MIT, see `vendor/LICENSE`)
 - `game/src/heat.js` — the heat field: diffusion, buoyancy, sky leak and advection at openings
 - `game/src/frost.js` — warmth, draft and the freeze rule
-- `game/src/world.js` — the 96×48 valley, its cave, caves, ice, ember ore
+- `game/src/world.js` — the 96×48 valley, its cave, caves, ice, ember ore, dead trees and mops
 - `game/src/player.js`, `camera.js`, `render_world.js`, `render_ui.js`, `audio.js`, `shots.js`
 - `main.ts` — the hand-in: copies `game/` and `screenshots/` to `/output` and writes the dossier
 - `serve.ts` — a static server for local play
@@ -60,7 +62,7 @@ the library.
 `screenshots/` holds four renders of states reachable in ordinary play, staged by `?shot=` queries
 listed in `shots.json`: the shelter holding warmth at night, the title valley, a roof vent bleeding
 heat, and an authentic mining moment from a normal playthrough (the keeper left-clicking rock for
-ember ore).
+ember ore, with dead trees and mops visible in the valley).
 
 ## Licence
 
